@@ -295,3 +295,11 @@ Why: Dyna keeps tool output in later requests, so smaller defaults reduce recurr
 Locked by: `TestReadConfiguredOutputCaps` and `TestConfiguredOutputBudget`.
 
 Upstream: not offered (owner decision, 2026-11-04).
+
+## P21 Tool searches in the same model response run in order
+
+What: `tool_search` uses the agent's sequential execution mode. Each search sees the active tools left by the previous call in the batch before adding its own matches; two searches no longer overwrite each other's changes.
+
+Locked by: `TestToolSearchBatchKeepsBothMatchesActive`.
+
+Upstream: not offered.

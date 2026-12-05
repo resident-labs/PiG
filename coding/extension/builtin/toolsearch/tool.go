@@ -34,7 +34,7 @@ func isSearchable(exposure extension.ToolExposure) bool {
 type resultTool struct{ name, description string }
 
 // searchAndLoad ranks the searchable tools that are not active yet and activates the matches, so the next model call
-// declares them. Activation is recorded in the transcript like any tool change.
+// declares them. The agent executes searches sequentially within a batch so each sees the previous activation.
 func searchAndLoad(tc *extension.Context, query string, limit int) []resultTool {
 	active := tc.GetActiveTools()
 	var candidates []extension.ToolInfo
@@ -83,6 +83,7 @@ func definition(defaultLimit int) extension.ToolDefinition {
 		Description:   ToolSearchDescription,
 		PromptSnippet: "Search for tools that are not loaded yet and load the matches",
 		Parameters:    inputSchema(defaultLimit),
+		ExecutionMode: string(agent.ToolModeSequential),
 		// Searching is not something scripts need; it changes what the model sees.
 		Exposure: extension.ToolExposureModelOnly,
 		// A query can match any tool that is not declared yet.

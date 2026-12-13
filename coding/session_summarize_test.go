@@ -224,15 +224,16 @@ func TestSummarizeAfterACompactionReadsItsSummaryAndTheMessagesSince(t *testing.
 // Cancelling the context ends the summary request in flight, and a deadline ends the summary wherever it is.
 func TestCancellingTheContextEndsASummary(t *testing.T) {
 	for _, tc := range []struct {
-		name string
-		want error
-	}{{"cancel", context.Canceled}, {"deadline", context.DeadlineExceeded}} {
+		name     string
+		deadline bool
+		want     error
+	}{{"cancel", false, context.Canceled}, {"deadline", true, context.DeadlineExceeded}} {
 		t.Run(tc.name, func(t *testing.T) {
 			probe := &summarizeProbe{replies: []scriptedResponse{reply("answer")}, waiting: make(chan struct{})}
 			sess := summarizeSession(t, newTestServices(t), probe, "question")
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
-			if tc.want == context.DeadlineExceeded {
+			if tc.deadline {
 				ctx, cancel = context.WithTimeout(ctx, 100*time.Millisecond)
 				defer cancel()
 			}
@@ -241,7 +242,7 @@ func TestCancellingTheContextEndsASummary(t *testing.T) {
 				_, err := sess.Summarize(ctx, "")
 				done <- err
 			}()
-			if tc.want == context.Canceled {
+			if !tc.deadline {
 				select {
 				case <-probe.waiting:
 				case err := <-done:

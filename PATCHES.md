@@ -303,3 +303,15 @@ What: `tool_search` uses the agent's sequential execution mode. Each search sees
 Locked by: `TestToolSearchBatchKeepsBothMatchesActive`.
 
 Upstream: not offered.
+
+## P22 A read-only summary of the whole branch
+
+What: `Session.Summarize(ctx, instructions)` returns a summary of the current branch as the model sees it: the latest compaction's summary, if there is one, and every message after it, its kept range and the newest turn included (`compaction.PrepareSummary`). `instructions` is appended as Compact's "Additional focus". It sends Pi's standalone summary request (`GenerateSummaryWithUsage` through `prepareSummarizationRequest`, the summarization system prompt and the serialized conversation, with `UPDATE_SUMMARIZATION_PROMPT` after a compaction), which declares no tools; an answer that calls a tool fails with `Summarization attempted to call a tool`. It does not extend the live request (P16): that request declares the session's tools, and its overflow trimming and tool-call reminder send more requests. One request, with no retry policy: a provider error, a request the provider rejects as too long, and a summary cut off by the output limit fail it, and a conversation whose estimated request is larger than the model's context window fails with `ErrSummaryTooLarge` before any request. Cancelling `ctx` ends the request and returns `ctx`'s error; `Abort` and `AbortCompaction` do not reach it, because it is not a run and does not mark the session busy. It refuses with `ErrSummarizeWhileBusy` while a run or a compaction is in progress (`!IsIdle()`) and stops neither. An empty conversation returns `""` without a request. Nothing in the session changes: no entry, message, setting, model, thinking level or compaction state, and the request goes through the standalone summary stream, so the live request P16 extends and the cache warmer stay the agent's.
+
+Why: Dyna starts a fresh native conversation on every model, provider or account change and hands it a private summary of the one it leaves. Compact summarizes only what is older than `keepRecentTokens`, so it leaves out the latest results and the next step; it refuses a short conversation ("Nothing to compact") and one just compacted ("Already compacted"); and it appends a compaction entry.
+
+Files: `coding/session_summarize.go`, `internal/codingagent/compaction/whole_summary.go`.
+
+Locked by: `TestSummarizeReadsTheNewestTurn`, `TestSummarizeSendsNoTools`, `TestSummarizeFailsAfterOneRequest`, `TestSummarizeChangesNothingInTheSession`, `TestSummarizeAfterACompactionReadsItsSummaryAndTheMessagesSince`, `TestCancellingTheContextEndsASummary`, `TestSummarizeRefusesABusySession`, `TestSummarizeOfAnEmptySessionSendsNoRequest`, `TestSummarizeRefusesAConversationOverTheContextWindow` (coding).
+
+Upstream: not offered.

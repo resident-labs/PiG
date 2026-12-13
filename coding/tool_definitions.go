@@ -45,8 +45,12 @@ func CreatePowerShellToolDefinition(cwd string, options *tools.PowerShellToolOpt
 	return builtinToolDefinition(tools.CreatePowerShellTool(cwd, options))
 }
 
+// ReadToolOptions are the options of [CreateReadToolDefinition] (read.ts:63-70), with PiG's MaxLines and MaxBytes caps. dyna patch P24
+// (PATCHES.md): a caller outside the module can set them only through this alias.
+type ReadToolOptions = tools.ReadToolOptions
+
 // CreateReadToolDefinition is upstream's createReadToolDefinition (read.ts:86).
-func CreateReadToolDefinition(cwd string, options *tools.ReadToolOptions) extension.ToolDefinition {
+func CreateReadToolDefinition(cwd string, options *ReadToolOptions) extension.ToolDefinition {
 	return builtinToolDefinition(tools.CreateReadTool(cwd, options))
 }
 

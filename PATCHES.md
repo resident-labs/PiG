@@ -303,3 +303,39 @@ What: `tool_search` uses the agent's sequential execution mode. Each search sees
 Locked by: `TestToolSearchBatchKeepsBothMatchesActive`.
 
 Upstream: not offered.
+
+## P22 A read-only summary of the whole branch
+
+What: `Session.Summarize(ctx, instructions)` returns a summary of the current branch as the model sees it: the latest compaction's summary, if there is one, and every message after it, its kept range and the newest turn included (`compaction.PrepareSummary`). `instructions` is appended as Compact's "Additional focus". It sends Pi's standalone summary request (`GenerateSummaryWithUsage` through `prepareSummarizationRequest`, the summarization system prompt and the serialized conversation, with `UPDATE_SUMMARIZATION_PROMPT` after a compaction), which declares no tools; an answer that calls a tool fails with `Summarization attempted to call a tool`. It does not extend the live request (P16): that request declares the session's tools, and its overflow trimming and tool-call reminder send more requests. One request, with no summarization retry policy (the provider's own `retry.provider` retries still apply inside it, as for every request): a provider error, a request the provider rejects as too long, and a summary cut off by the output limit fail it, and a conversation whose estimated request is larger than the model's context window fails with `ErrSummaryTooLarge` before any request. Cancelling `ctx` ends the request and returns `ctx`'s error; `Abort` and `AbortCompaction` do not reach it, because it is not a run and does not mark the session busy. It refuses with `ErrSummarizeWhileBusy` while a run or a compaction is in progress (`!IsIdle()`) and stops neither. An empty conversation returns `""` without a request. Nothing in the session changes: no entry, message, setting, model, thinking level or compaction state, and the request goes through the standalone summary stream, so the live request P16 extends and the cache warmer stay the agent's.
+
+Why: Dyna starts a fresh native conversation on every model, provider or account change and hands it a private summary of the one it leaves. Compact summarizes only what is older than `keepRecentTokens`, so it leaves out the latest results and the next step; it refuses a short conversation ("Nothing to compact") and one just compacted ("Already compacted"); and it appends a compaction entry.
+
+Files: `coding/session_summarize.go`, `internal/codingagent/compaction/whole_summary.go`.
+
+Locked by: `TestSummarizeReadsTheNewestTurn`, `TestSummarizeSendsNoTools`, `TestSummarizeFailsAfterOneRequest`, `TestSummarizeChangesNothingInTheSession`, `TestSummarizeAfterACompactionReadsItsSummaryAndTheMessagesSince`, `TestCancellingTheContextEndsASummary`, `TestSummarizeRefusesABusySession`, `TestSummarizeOfAnEmptySessionSendsNoRequest`, `TestSummarizeRefusesAConversationOverTheContextWindow` (coding).
+
+Upstream: not offered.
+
+## P23 Skip the built-in tools of a session created from services
+
+What: `CreateAgentSessionFromServicesOptions.SkipBuiltinTools` passes `SessionOptions.SkipBuiltinTools` through: the built-in tools (read, bash, edit, write, grep, find, ls) are not registered at all, so no registered tool has source `builtin`. Custom and extension tools still register and start active as before. `NoTools: "builtin"` is unchanged: it registers the built-ins and leaves them inactive.
+
+Why: Dyna's split runtime worker runs PiG with none of its built-in tools in the registry. Only `SessionOptions.SkipBuiltinTools` keeps them out, and a session created from services could not set it.
+
+Files: `coding/create_agent_session.go`.
+
+Locked by: `TestCreateAgentSessionFromServicesSkipsTheBuiltinTools` (coding).
+
+Upstream: not offered.
+
+## P24 Read tool options outside the module
+
+What: `coding.ReadToolOptions` is an alias of the internal `tools.ReadToolOptions`, and `CreateReadToolDefinition(cwd, *ReadToolOptions)` takes it, so a caller outside the module sets the read tool's `MaxLines` and `MaxBytes` caps (P20) and `AutoResizeImages` directly: `coding.CreateReadToolDefinition(dir, &coding.ReadToolOptions{MaxLines: n, MaxBytes: b})`. The type and the definition are unchanged.
+
+Why: Dyna's compute box builds PiG's read tool with line and byte caps. The options type was internal, so it filled it through a JSON round trip.
+
+Files: `coding/tool_definitions.go`.
+
+Locked by: `TestCreateReadToolDefinitionTakesTheCapsThroughThePublicOptions` (coding).
+
+Upstream: not offered.

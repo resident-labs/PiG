@@ -41,6 +41,9 @@ type CreateAgentSessionFromServicesOptions struct {
 	ActiveEffortAtTopLevel bool
 	// ReadMaxLines and ReadMaxBytes are as in [SessionOptions].
 	ReadMaxLines, ReadMaxBytes int
+	// SkipBuiltinTools is SessionOptions.SkipBuiltinTools: the built-in tools are not registered at all, where NoTools "builtin" registers
+	// them inactive. Custom and extension tools still register (dyna patch P23).
+	SkipBuiltinTools bool
 }
 
 // CreateAgentSessionResult mirrors sdk.ts CreateAgentSessionResult.
@@ -144,6 +147,7 @@ func createAgentSessionOver(options CreateAgentSessionFromServicesOptions, resou
 		ActiveEffortAtTopLevel: options.ActiveEffortAtTopLevel,
 		ReadMaxLines:           options.ReadMaxLines,
 		ReadMaxBytes:           options.ReadMaxBytes,
+		SkipBuiltinTools:       options.SkipBuiltinTools,
 	})
 	if err != nil {
 		return CreateAgentSessionResult{}, err

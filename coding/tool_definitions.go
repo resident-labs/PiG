@@ -1,6 +1,6 @@
 package coding
 
-// Ports packages/coding-agent/src/core/tools/{edit,find,grep,ls,powershell,read,write}.ts create<Tool>ToolDefinition for the tools whose definition has no extra shape; createBashToolDefinition is tools.CreateBashToolDefinition.
+// Ports packages/coding-agent/src/core/tools/{bash,edit,find,grep,ls,powershell,read,write}.ts create<Tool>ToolDefinition.
 
 import (
 	"fmt"
@@ -16,6 +16,19 @@ func builtinToolDefinition(tool agent.AgentTool) extension.ToolDefinition {
 	definition, err := tools.BuiltinToolDefinition(tool)
 	if err != nil {
 		panic(fmt.Sprintf("coding: the %s tool schema does not encode: %v", tool.Name(), err))
+	}
+	return definition
+}
+
+// BashToolOptions are the options of [CreateBashToolDefinition] (bash.ts:399-412), such as the CommandPrefix every command runs
+// after. dyna patch P25 (PATCHES.md): a caller outside the module can set them only through this alias.
+type BashToolOptions = tools.BashToolOptions
+
+// CreateBashToolDefinition is upstream's createBashToolDefinition (bash.ts:427).
+func CreateBashToolDefinition(cwd string, options *BashToolOptions) extension.ToolDefinition {
+	definition, err := tools.CreateBashToolDefinition(cwd, options)
+	if err != nil {
+		panic(fmt.Sprintf("coding: the bash tool schema does not encode: %v", err))
 	}
 	return definition
 }

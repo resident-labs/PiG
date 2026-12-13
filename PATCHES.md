@@ -327,3 +327,15 @@ Files: `coding/create_agent_session.go`.
 Locked by: `TestCreateAgentSessionFromServicesSkipsTheBuiltinTools` (coding).
 
 Upstream: not offered.
+
+## P24 Read tool options outside the module
+
+What: `coding.ReadToolOptions` is an alias of the internal `tools.ReadToolOptions`, and `CreateReadToolDefinition(cwd, *ReadToolOptions)` takes it, so a caller outside the module sets the read tool's `MaxLines` and `MaxBytes` caps (P20) and `AutoResizeImages` directly: `coding.CreateReadToolDefinition(dir, &coding.ReadToolOptions{MaxLines: n, MaxBytes: b})`. The type and the definition are unchanged.
+
+Why: Dyna's compute box builds PiG's read tool with line and byte caps. The options type was internal, so it filled it through a JSON round trip.
+
+Files: `coding/tool_definitions.go`.
+
+Locked by: `TestCreateReadToolDefinitionTakesTheCapsThroughThePublicOptions` (coding).
+
+Upstream: not offered.

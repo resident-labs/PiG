@@ -339,3 +339,15 @@ Files: `coding/tool_definitions.go`.
 Locked by: `TestCreateReadToolDefinitionTakesTheCapsThroughThePublicOptions` (coding).
 
 Upstream: not offered.
+
+## P25 Bash tool options outside the module
+
+What: `coding.BashToolOptions` is an alias of the internal `tools.BashToolOptions`, and `coding.CreateBashToolDefinition(cwd, *BashToolOptions)` builds the bash tool's definition as a session's built-in bash is built, so a caller outside the module runs it with a `CommandPrefix` (the `shellCommandPrefix` setting a session applies). The tool itself is unchanged.
+
+Why: Dyna's compute box runs a workflow agent's bash for a harness outside the box with the agent's own environment ahead of each command, and declares the same tool there. The definition and its options were internal.
+
+Files: `coding/tool_definitions.go`.
+
+Locked by: `TestCreateBashToolDefinitionRunsAfterThePublicCommandPrefix` (coding).
+
+Upstream: not offered.

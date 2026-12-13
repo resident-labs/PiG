@@ -315,3 +315,15 @@ Files: `coding/session_summarize.go`, `internal/codingagent/compaction/whole_sum
 Locked by: `TestSummarizeReadsTheNewestTurn`, `TestSummarizeSendsNoTools`, `TestSummarizeFailsAfterOneRequest`, `TestSummarizeChangesNothingInTheSession`, `TestSummarizeAfterACompactionReadsItsSummaryAndTheMessagesSince`, `TestCancellingTheContextEndsASummary`, `TestSummarizeRefusesABusySession`, `TestSummarizeOfAnEmptySessionSendsNoRequest`, `TestSummarizeRefusesAConversationOverTheContextWindow` (coding).
 
 Upstream: not offered.
+
+## P23 Skip the built-in tools of a session created from services
+
+What: `CreateAgentSessionFromServicesOptions.SkipBuiltinTools` passes `SessionOptions.SkipBuiltinTools` through: the built-in tools (read, bash, edit, write, grep, find, ls) are not registered at all, so no registered tool has source `builtin`. Custom and extension tools still register and start active as before. `NoTools: "builtin"` is unchanged: it registers the built-ins and leaves them inactive.
+
+Why: Dyna's split runtime worker runs PiG with none of its built-in tools in the registry. Only `SessionOptions.SkipBuiltinTools` keeps them out, and a session created from services could not set it.
+
+Files: `coding/create_agent_session.go`.
+
+Locked by: `TestCreateAgentSessionFromServicesSkipsTheBuiltinTools` (coding).
+
+Upstream: not offered.

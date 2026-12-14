@@ -318,13 +318,13 @@ Upstream: not offered.
 
 ## P23 Skip the built-in tools of a session created from services
 
-What: `CreateAgentSessionFromServicesOptions.SkipBuiltinTools` passes `SessionOptions.SkipBuiltinTools` through: the built-in tools (read, bash, edit, write, grep, find, ls) are not registered at all, so no registered tool has source `builtin`. Custom and extension tools still register and start active as before. `NoTools: "builtin"` is unchanged: it registers the built-ins and leaves them inactive.
+What: `CreateAgentSessionFromServicesOptions.SkipBuiltinTools` passes `SessionOptions.SkipBuiltinTools` through: the built-in tools (read, bash, edit, write, grep, find, ls) are not registered at all, so no registered tool has source `builtin`. Custom and extension tools still register. With `ContextUpdates`, omitting built-ins alone does not override the transcript’s active tools on resume. Current registry filters and explicit selections still apply. `NoTools: "builtin"` is unchanged: it registers the built-ins and leaves them inactive.
 
 Why: Dyna's split runtime worker runs PiG with none of its built-in tools in the registry. Only `SessionOptions.SkipBuiltinTools` keeps them out, and a session created from services could not set it.
 
-Files: `coding/create_agent_session.go`.
+Files: `coding/create_agent_session.go`, `coding/session_tool_registry.go`.
 
-Locked by: `TestCreateAgentSessionFromServicesSkipsTheBuiltinTools` (coding).
+Locked by: `TestCreateAgentSessionFromServicesSkipsTheBuiltinTools`, `TestBuiltinlessContextUpdatesRestorePermittedTools` (coding).
 
 Upstream: not offered.
 

@@ -43,3 +43,26 @@ func TestResumeRestoresTheTranscriptsActiveTools(t *testing.T) {
 		t.Fatalf("active tools after resume = %v, want [alpha] as the transcript declares, not the defaults", got)
 	}
 }
+
+// P23: a provider worker omits native tools, not the extension loadout of
+// the conversation it resumes. Only currently permitted tools may return.
+func TestBuiltinlessContextUpdatesRestorePermittedTools(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		opts SessionOptions
+		want []string
+	}{
+		{"resume", SessionOptions{ContextUpdates: true}, []string{"inactive_tool"}},
+		{"excluded", SessionOptions{ContextUpdates: true, ExcludedTools: map[string]struct{}{"inactive_tool": {}}}, nil},
+		{"fixed selection", SessionOptions{ContextUpdates: true, AllowedTools: map[string]struct{}{"active_tool": {}}}, []string{"active_tool"}},
+		{"stock", SessionOptions{}, []string{"active_tool"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.opts.SkipBuiltinTools = true
+			session := resumeDefaultToolsPort(t, changedToolsSessionManager(t), tc.opts)
+			if got := session.ActiveToolNames(); !slices.Equal(got, tc.want) {
+				t.Fatalf("active tools = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

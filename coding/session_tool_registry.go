@@ -678,5 +678,7 @@ func usesDefaultTools(opts SessionOptions) bool {
 	if opts.UsesDefaultTools != nil {
 		return *opts.UsesDefaultTools
 	}
-	return opts.BaseToolsOverride == nil && opts.AllowedTools == nil && opts.NoTools == "" && !opts.SkipBuiltinTools
+	// Dyna patch P23: omitting native tools in a context-updating worker
+	// does not replace the transcript’s selection of extension tools.
+	return opts.BaseToolsOverride == nil && opts.AllowedTools == nil && opts.NoTools == "" && (!opts.SkipBuiltinTools || opts.ContextUpdates)
 }

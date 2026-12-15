@@ -68008,6 +68008,17 @@
       "shapeHash": "sha256:eeb3f652c39e11ab523eed8df3a1ddb724754eda3abde4fafc23678a62e3d414"
     },
     {
+      "id": "go:github.com/MichaelKinsy/PiG/coding#ApplyHostPromptSections",
+      "package": "github.com/MichaelKinsy/PiG/coding",
+      "name": "ApplyHostPromptSections",
+      "kind": "function",
+      "exported": true,
+      "shape": {
+        "type": "func(base github.com/MichaelKinsy/PiG/ai.OrderedSections, host github.com/MichaelKinsy/PiG/ai.OrderedSections) (github.com/MichaelKinsy/PiG/ai.OrderedSections, error)"
+      },
+      "shapeHash": "sha256:45e97d1b741e523676ecd3fa4d3fde6e7bddd60092d4ef40288c00ac6e78cbdb"
+    },
+    {
       "id": "go:github.com/MichaelKinsy/PiG/coding#BaseToolOverride",
       "package": "github.com/MichaelKinsy/PiG/coding",
       "name": "BaseToolOverride",
@@ -68204,6 +68215,17 @@
         "type": "ContextFile"
       },
       "shapeHash": "sha256:e6aab433848965afc23cae5a4ef99a91b89fc0863b71e40d8a84b61d41ac803a"
+    },
+    {
+      "id": "go:github.com/MichaelKinsy/PiG/coding#ContextUpdateText",
+      "package": "github.com/MichaelKinsy/PiG/coding",
+      "name": "ContextUpdateText",
+      "kind": "function",
+      "exported": true,
+      "shape": {
+        "type": "func(held map[string]string, desired github.com/MichaelKinsy/PiG/ai.OrderedSections) (string, bool)"
+      },
+      "shapeHash": "sha256:97abe11ec48a80b6bad30187ff9ca26709bb57fcb77c007ea92439dc77cd8521"
     },
     {
       "id": "go:github.com/MichaelKinsy/PiG/coding#ContinueOptions",
@@ -73792,6 +73814,17 @@
         "type": "PromptOptions"
       },
       "shapeHash": "sha256:f4a9db0b2af3131fbf13b25b8fdcb352f87a99ea0485e5c17efe9305e0e76ffe"
+    },
+    {
+      "id": "go:github.com/MichaelKinsy/PiG/coding#PromptSectionTexts",
+      "package": "github.com/MichaelKinsy/PiG/coding",
+      "name": "PromptSectionTexts",
+      "kind": "function",
+      "exported": true,
+      "shape": {
+        "type": "func(sections github.com/MichaelKinsy/PiG/ai.OrderedSections) map[string]string"
+      },
+      "shapeHash": "sha256:5841fe02ce3ac35f3cc2b3c65c5aa28a1cc0eb89f1b6761a8a053b4b9fe76840"
     },
     {
       "id": "go:github.com/MichaelKinsy/PiG/coding#PromptTemplate",

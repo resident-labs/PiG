@@ -26,9 +26,6 @@ const contextUpdateType = "context_update"
 // place. The next request delivers the change. A section whose name is not a section name, or is deferred_tools, is
 // refused.
 func (s *Session) SetHostPromptSections(sections ai.OrderedSections) error {
-	if slices.ContainsFunc(sections, func(section ai.PromptSection) bool { return section.Name == deferredToolsSection }) {
-		return fmt.Errorf("Reserved prompt section: %s", deferredToolsSection)
-	}
 	// Applying the sections to an empty prompt checks their names as a request would.
 	if _, err := ApplyHostPromptSections(nil, sections); err != nil {
 		return err
@@ -41,9 +38,12 @@ func (s *Session) SetHostPromptSections(sections ai.OrderedSections) error {
 // ApplyHostPromptSections is base with host's sections after it, as a Session's prompt holds the sections of
 // SetHostPromptSections: each wrapped in a tag of its name, "<name>\n" + text + "\n</name>", one of a base section's name
 // in its place, and one without text left out. Base's sections are kept as they are, so the preamble stays raw. A host
-// section named preamble, or whose name is not a section name, is refused. ai.GetCurrentSystemPrompt renders the result
-// as a provider renders a head that holds it (dyna patch P26).
+// section named preamble or deferred_tools, or whose name is not a section name, is refused. ai.GetCurrentSystemPrompt
+// renders the result as a provider renders a head that holds it (dyna patch P26).
 func ApplyHostPromptSections(base, host ai.OrderedSections) (ai.OrderedSections, error) {
+	if slices.ContainsFunc(host, func(section ai.PromptSection) bool { return section.Name == deferredToolsSection }) {
+		return nil, fmt.Errorf("Reserved prompt section: %s", deferredToolsSection)
+	}
 	return prompts.ApplyCustomSystemPromptSections(base, host)
 }
 

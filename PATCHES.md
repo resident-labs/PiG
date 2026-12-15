@@ -351,3 +351,17 @@ Files: `coding/tool_definitions.go`.
 Locked by: `TestCreateBashToolDefinitionRunsAfterThePublicCommandPrefix` (coding).
 
 Upstream: not offered.
+
+## P26 Prompt rendering outside the module
+
+What: `coding.ApplyHostPromptSections(base, host)` gives the sections a Session's prompt holds when `SetHostPromptSections` adds host after the built sections base: each host section is wrapped in a tag of its name (`<name>`, a newline, its text, a newline, `</name>`), takes the place of a base section of its name, and is left out when it has no text. Base's sections are kept as they are, so the preamble stays raw. A host section named preamble or `deferred_tools` (P7's reserved name), or whose name is not a section name, is refused, as `SetHostPromptSections`, which calls it, refuses it. `ai.GetCurrentSystemPrompt` renders the result as a provider renders a head that holds it. `coding.ContextUpdateText(held, desired)` is the content of P5's context update, and false when nothing changed. `coding.PromptSectionTexts(sections)` is what a model holds once it has read sections in a head or an update, the next update's `held` and what an update records. The Session's own P5 path calls all three, so its prompt and its updates are unchanged.
+
+Why: Dyna's Antigravity adapter sends the model the prompt and the updates its PiG sessions send. It repeated the update's wording in its own code, with another diff, and could not build PiG's tagged sections.
+
+Files: `coding/session_context_updates.go`, `coding/session_transcript.go`.
+
+Drop it: with P5, whose rendering it exposes.
+
+Locked by: `TestAHostRendersTheHeadAndTheUpdatesASessionSends`, `TestAHostSectionCannotBeThePreambleOrTheDeferredTools` (coding).
+
+Upstream: not offered.

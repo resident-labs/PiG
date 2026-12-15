@@ -26,11 +26,8 @@ const contextUpdateType = "context_update"
 // place. The next request delivers the change. A section whose name is not a section name, or is deferred_tools, is
 // refused.
 func (s *Session) SetHostPromptSections(sections ai.OrderedSections) error {
-	if slices.ContainsFunc(sections, func(section ai.PromptSection) bool { return section.Name == deferredToolsSection }) {
-		return fmt.Errorf("Reserved prompt section: %s", deferredToolsSection)
-	}
 	// Applying the sections to an empty prompt checks their names as a request would.
-	if _, err := prompts.ApplyCustomSystemPromptSections(nil, sections); err != nil {
+	if _, err := ApplyHostPromptSections(nil, sections); err != nil {
 		return err
 	}
 	sections = cloneSystemSections(sections)
@@ -38,18 +35,41 @@ func (s *Session) SetHostPromptSections(sections ai.OrderedSections) error {
 	return nil
 }
 
-// contextUpdate is the user message that tells the model how the desired sections differ from the ones it holds:
-// a changed section as line diffs, a new one whole, and a removed one by name. Its details record the desired
-// sections, which the model holds once it reads the message. Nil means nothing changed.
-func contextUpdate(held map[string]string, desired ai.OrderedSections) *agent.AgentMessage {
+// ApplyHostPromptSections is base with host's sections after it, as a Session's prompt holds the sections of
+// SetHostPromptSections: each wrapped in a tag of its name, "<name>\n" + text + "\n</name>", one of a base section's name
+// in its place, and one without text left out. Base's sections are kept as they are, so the preamble stays raw. A host
+// section named preamble or deferred_tools, or whose name is not a section name, is refused. ai.GetCurrentSystemPrompt
+// renders the result as a provider renders a head that holds it (dyna patch P26).
+func ApplyHostPromptSections(base, host ai.OrderedSections) (ai.OrderedSections, error) {
+	if slices.ContainsFunc(host, func(section ai.PromptSection) bool { return section.Name == deferredToolsSection }) {
+		return nil, fmt.Errorf("Reserved prompt section: %s", deferredToolsSection)
+	}
+	return prompts.ApplyCustomSystemPromptSections(base, host)
+}
+
+// PromptSectionTexts is the text of each section that has one: what a model holds once it has read sections, in a head
+// or a context update, and what a context update records (dyna patch P26).
+func PromptSectionTexts(sections ai.OrderedSections) map[string]string {
+	texts := make(map[string]string, len(sections))
+	for _, section := range sections {
+		if section.Value != nil {
+			texts[section.Name] = *section.Value
+		}
+	}
+	return texts
+}
+
+// ContextUpdateText is the content of the context update that tells a model holding held how desired differs:
+// "[Context update]", then a changed section as line diffs and a new one whole, in desired's order, and a removed one
+// by name, in byte order, then "[/Context update]". False means nothing changed. The model holds
+// PromptSectionTexts(desired) once it reads the update (dyna patch P26).
+func ContextUpdateText(held map[string]string, desired ai.OrderedSections) (string, bool) {
 	var changes []string
-	sections := make(map[string]any, len(desired))
 	for _, section := range desired {
 		if section.Value == nil {
 			continue
 		}
 		text := *section.Value
-		sections[section.Name] = text
 		previous, ok := held[section.Name]
 		switch {
 		case !ok:
@@ -59,17 +79,33 @@ func contextUpdate(held map[string]string, desired ai.OrderedSections) *agent.Ag
 			changes = append(changes, "Changed section "+section.Name+":\n"+strings.TrimSuffix(tools.UnifiedHunks(previous+"\n", text+"\n", 3), "\n"))
 		}
 	}
+	kept := PromptSectionTexts(desired)
 	for _, name := range slices.Sorted(maps.Keys(held)) {
-		if _, ok := sections[name]; !ok {
+		if _, ok := kept[name]; !ok {
 			changes = append(changes, "Removed section "+name+".")
 		}
 	}
 	if len(changes) == 0 {
+		return "", false
+	}
+	return "[Context update]\n" + strings.Join(changes, "\n\n") + "\n[/Context update]", true
+}
+
+// contextUpdate is the user message that tells the model how the desired sections differ from the ones it holds, with
+// ContextUpdateText's content. Its details record the desired sections, which the model holds once it reads the
+// message. Nil means nothing changed.
+func contextUpdate(held map[string]string, desired ai.OrderedSections) *agent.AgentMessage {
+	content, ok := ContextUpdateText(held, desired)
+	if !ok {
 		return nil
+	}
+	sections := map[string]any{}
+	for name, text := range PromptSectionTexts(desired) {
+		sections[name] = text
 	}
 	return &agent.AgentMessage{Custom: map[string]any{
 		"role": agent.RoleCustom, "customType": contextUpdateType, "display": false, "timestamp": time.Now().UnixMilli(),
-		"content": "[Context update]\n" + strings.Join(changes, "\n\n") + "\n[/Context update]",
+		"content": content,
 		"details": map[string]any{"sections": sections},
 	}}
 }
@@ -85,13 +121,7 @@ func heldSections(messages []agent.AgentMessage, system ai.SystemMessage) map[st
 			return sections
 		}
 	}
-	held := make(map[string]string, len(system.Sections))
-	for _, section := range system.Sections {
-		if section.Value != nil {
-			held[section.Name] = *section.Value
-		}
-	}
-	return held
+	return PromptSectionTexts(system.Sections)
 }
 
 // contextUpdateSections reads the sections a context update records. Its details are a map when the Session made it and raw

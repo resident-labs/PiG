@@ -113,7 +113,7 @@ func (s *Session) effectiveSystemSections() (ai.OrderedSections, error) {
 	sections, err := s.runSystemSections()
 	if host := s.hostSections.Load(); err == nil && host != nil {
 		// dyna patch P5 (PATCHES.md): the host's sections follow the built ones.
-		return prompts.ApplyCustomSystemPromptSections(sections, *host)
+		return ApplyHostPromptSections(sections, *host)
 	}
 	return sections, err
 }

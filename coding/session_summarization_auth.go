@@ -72,7 +72,7 @@ func (s *Session) liveCompactionRequest(model *ai.Model) (compaction.LiveRequest
 	options := last.options
 	options.OnPayload, options.OnResponse, options.OnProviderStreamEvent, options.ProviderStreamEventWanted = nil, nil, nil, nil
 	return compaction.LiveRequest{
-		Model:    last.model,
+		Model:    withSelectedContextWindow(last.model, model),
 		Messages: append(last.transcript.Messages(), agent.ConvertToLLM(current[len(last.messages):])...),
 		Options:  options,
 		Stream: func(ctx context.Context, model *ai.Model, request ai.Context, options ai.StreamOptions) *ai.AssistantMessageEventStream {

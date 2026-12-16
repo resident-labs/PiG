@@ -1227,6 +1227,7 @@ func (s *Session) refreshCurrentModelFromRegistry() {
 	if refreshed == nil {
 		return
 	}
+	refreshed = withSelectedContextWindow(refreshed, current)
 	if s.modelRuntime.sameBoundModelMetadata(current, refreshed) {
 		return
 	}

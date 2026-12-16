@@ -365,3 +365,15 @@ Drop it: with P5, whose rendering it exposes.
 Locked by: `TestAHostRendersTheHeadAndTheUpdatesASessionSends`, `TestAHostSectionCannotBeThePreambleOrTheDeferredTools` (coding).
 
 Upstream: not offered.
+
+## P27 Keep a host-selected context window when sizing requests
+
+What: On a local copy of an `ai.Model`, a host sets `Capabilities.ContextWindow` and `PreserveContextWindow = true`. A registry refresh keeps that window and still updates the other model metadata. Simple requests use it both when choosing an output budget and when a provider adjusts that budget for thinking. A transfer between profiles of the same model applies the target's window to the session and its next live summary without recording a model change. Transferring to an ordinary registry model clears the override. The flag is not serialized. Hosts reapply it on resume.
+
+Why: Dyna profiles with different context windows can share a provider and model ID. Compaction used the profile's window, but the runtime refreshed the request from the shared registry and could cut the output to a single token or allow more output than would fit.
+
+Files: `ai/types.go`, `coding/model.go`, `coding/services.go`, `coding/session.go`, `coding/session_summarization_auth.go`, `coding/session_transfer.go`.
+
+Locked by: `TestSelectedContextWindowSizesSimpleRequests`, `TestSelectedContextWindowSurvivesRefreshAndSameModelTransfers` (coding).
+
+Upstream: not offered.

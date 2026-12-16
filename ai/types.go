@@ -1142,6 +1142,8 @@ type Model struct {
 	PromptCache                   ModelPromptCache
 	// InputLimits mirrors upstream Model.inputLimits.
 	InputLimits *ModelInputLimits
+	// PreserveContextWindow keeps the host-selected Capabilities.ContextWindow when the coding runtime refreshes this model from the registry (dyna patch P27).
+	PreserveContextWindow bool `json:"-"`
 	// catalog is the persisted record this model was decoded from; it keeps the fields the model has no member for.
 	catalog *catalogShape
 	// catalogRecord is the built-in catalog entry this model was made from (GeneratedModel.Record). Its shape is built

@@ -594,6 +594,17 @@ func (runtime *ModelRuntime) knowsProvider(model *ai.Model, provider ai.Provider
 	return runtime.GetProvider(id) != nil
 }
 
+// withSelectedContextWindow applies the host's window to a fresh or cached copy of the same model, including when the host clears a previous override (dyna patch P27). Without an override the registry owns the window.
+func withSelectedContextWindow(base, selected *ai.Model) *ai.Model {
+	if base.PreserveContextWindow == selected.PreserveContextWindow && (!selected.PreserveContextWindow || base.Capabilities.ContextWindow == selected.Capabilities.ContextWindow) {
+		return base
+	}
+	updated := *base
+	updated.PreserveContextWindow = selected.PreserveContextWindow
+	updated.Capabilities.ContextWindow = selected.Capabilities.ContextWindow
+	return &updated
+}
+
 func (runtime *ModelRuntime) prepareRequest(ctx context.Context, model *ai.Model, options ai.StreamOptions) (*ai.Model, ai.Provider, ai.StreamOptions, error) {
 	if model == nil {
 		return nil, nil, ai.StreamOptions{}, fmt.Errorf("model runtime: model is nil")
@@ -644,7 +655,7 @@ func (runtime *ModelRuntime) prepareRequest(ctx context.Context, model *ai.Model
 		}
 		registry := runtime.services.Registry()
 		if refreshed := runtime.GetModel(providerID, model.ID); refreshed != nil {
-			requestModel = refreshed
+			requestModel = withSelectedContextWindow(refreshed, model)
 		}
 		auth, err := registry.ResolveRegistryModelAuth(ctx, requestModel, overrides)
 		if err != nil {
@@ -654,11 +665,11 @@ func (runtime *ModelRuntime) prepareRequest(ctx context.Context, model *ai.Model
 			if options.APIKey == "" && modelRuntimeRequiresAuth(providerID) && registry.GetProvider(providerID) == nil && !registry.ModelRegistry.HasConfiguredAuth(providerID) {
 				return nil, nil, ai.StreamOptions{}, &modelRuntimeAuthMissingError{provider: providerID}
 			}
-			resolved, err := buildModel(providerID+"/"+model.ID, runtime.services, options.APIKey)
+			resolved, err := buildRegistryModel(providerID, model.ID, runtime.services, options.APIKey, model)
 			if err != nil {
 				return nil, nil, ai.StreamOptions{}, err
 			}
-			requestModel, provider = resolved, resolved.Provider
+			requestModel, provider = withSelectedContextWindow(resolved, model), resolved.Provider
 			configuredHeaders = resolved.ProviderMeta.Headers
 		} else {
 			nativeAuth = new(*auth)

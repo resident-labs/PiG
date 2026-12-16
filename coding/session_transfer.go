@@ -66,6 +66,7 @@ type transferCompaction struct {
 // its prompt cache. If the old model fails, the target gets one compaction attempt within the same time budget.
 // If no summary fits, the session switches anyway: a conversation that fits stays whole, and one that does not
 // leaves target a boundary that names the session file. The session file keeps every entry on all paths.
+// A transfer to the same model applies or clears the target's PreserveContextWindow without recording a model change (dyna patch P27).
 // Abort cancels the compaction and leaves the model unchanged.
 //
 // dyna patch P4 (PATCHES.md): Pi checks the context against a new model only at its next request, when it may already
@@ -110,7 +111,16 @@ func (s *Session) TransferModel(ctx context.Context, target *ai.Model, options M
 	changesModel := !ai.ModelsAreEqual(source, target)
 	apply := func() error {
 		s.SetCompactionTriggerTokens(options.CompactionTriggerTokens)
-		if changesModel || !ai.ModelsAreEqual(s.Model(), target) {
+		s.modelChangeMu.Lock()
+		current := s.Model()
+		switchModel := changesModel || !ai.ModelsAreEqual(current, target)
+		if !switchModel {
+			if updated := withSelectedContextWindow(current, target); updated != current {
+				s.agent.SetModel(updated)
+			}
+		}
+		s.modelChangeMu.Unlock()
+		if switchModel {
 			if err := s.SetModel(target); err != nil {
 				return err
 			}

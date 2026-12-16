@@ -59,9 +59,10 @@ func buildModel(spec string, svcs *AgentSessionServices, apiKey string) (*ai.Mod
 		// No provider prefix: assume openai for back-compat.
 		parts = []string{"openai", parts[0]}
 	}
-	providerID := parts[0]
-	modelID := parts[1]
+	return buildRegistryModel(parts[0], parts[1], svcs, apiKey, nil)
+}
 
+func buildRegistryModel(providerID, modelID string, svcs *AgentSessionServices, apiKey string, selected *ai.Model) (*ai.Model, error) {
 	registry := svcs.Registry()
 	if registry.GetProvider(providerID) != nil {
 		model := svcs.ModelRuntime().GetModel(providerID, modelID)
@@ -76,6 +77,10 @@ func buildModel(spec string, svcs *AgentSessionServices, apiKey string) (*ai.Mod
 		entry = registry.ResolveGeneratedModel(providerID, modelID, generated)
 	} else {
 		entry, _ = registry.Resolve(providerID, modelID)
+	}
+	// Some API leaves clamp again after adding a thinking budget, using the metadata captured at construction (dyna patch P27).
+	if selected != nil && selected.PreserveContextWindow {
+		entry.ContextWindow = selected.Capabilities.ContextWindow
 	}
 	return buildModelFromEntry(providerID, modelID, entry, svcs, apiKey)
 }

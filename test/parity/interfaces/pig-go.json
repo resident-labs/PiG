@@ -80438,6 +80438,17 @@
       "shapeHash": "sha256:8b9fb78c086fd250cb66ef7655dfa45f1efb08984209c0fedc8e2c0711ed5172"
     },
     {
+      "id": "go:github.com/MichaelKinsy/PiG/coding#buildRegistryModel",
+      "package": "github.com/MichaelKinsy/PiG/coding",
+      "name": "buildRegistryModel",
+      "kind": "function",
+      "exported": false,
+      "shape": {
+        "type": "func(providerID string, modelID string, svcs *AgentSessionServices, apiKey string, selected *github.com/MichaelKinsy/PiG/ai.Model) (*github.com/MichaelKinsy/PiG/ai.Model, error)"
+      },
+      "shapeHash": "sha256:66c8bfaabde073826d511f8a3fb278244ddbd00860e42e2510c4766d1523e91f"
+    },
+    {
       "id": "go:github.com/MichaelKinsy/PiG/coding#builtinToolDefinition",
       "package": "github.com/MichaelKinsy/PiG/coding",
       "name": "builtinToolDefinition",
@@ -85848,6 +85859,17 @@
         "type": "func(providerID string, baseURL string, sessionID string, headers github.com/MichaelKinsy/PiG/ai.ProviderHeaders) github.com/MichaelKinsy/PiG/ai.ProviderHeaders"
       },
       "shapeHash": "sha256:39d222d0ceba466ea0757341ca3a3bb090b7035628db7a70d0d73df00df8310f"
+    },
+    {
+      "id": "go:github.com/MichaelKinsy/PiG/coding#withSelectedContextWindow",
+      "package": "github.com/MichaelKinsy/PiG/coding",
+      "name": "withSelectedContextWindow",
+      "kind": "function",
+      "exported": false,
+      "shape": {
+        "type": "func(base *github.com/MichaelKinsy/PiG/ai.Model, selected *github.com/MichaelKinsy/PiG/ai.Model) *github.com/MichaelKinsy/PiG/ai.Model"
+      },
+      "shapeHash": "sha256:bc450c1a8cb2009e8f58cf251f00c25a016faa30ba5cf70e4be1cd2ae8e1991f"
     },
     {
       "id": "go:github.com/MichaelKinsy/PiG/coding#withoutDeletedHeaders",

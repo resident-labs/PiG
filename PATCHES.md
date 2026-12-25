@@ -335,3 +335,15 @@ Files: `ai/types.go`, `coding/model.go`, `coding/services.go`, `coding/session.g
 Locked by: `TestSelectedContextWindowSizesSimpleRequests`, `TestSelectedContextWindowSurvivesRefreshAndSameModelTransfers` (coding).
 
 Upstream: not offered.
+
+## P28 The host's own MCP server
+
+What: `mcpext.Options.Host` marks the configured servers as the host's own. Their tools are used as tools the host registered itself: they keep their plain names, have no namespace and no 20 KB output limit, and the session starts only once the servers connected or failed. The model's call ID goes out as `_meta.callId` (`mcp.RequestOptions.Meta`), a result's `_meta.details` become the tool result's details, and arguments go to the server unchecked (`extension.ToolDefinition.SkipValidation`), which prepares and validates them. A tool's `_meta.ordered` runs its calls one after another in call order, each after the result of the one before, and `_meta.constrainedSampling` is its `ConstrainedSampling`. Without the option nothing changes.
+
+Why: Dyna serves one tool list over MCP to PiG, Antigravity and Vibe, and a PiG agent must see the same tools as when they were registered in process.
+
+Files: `coding/mcpext/extension.go`, `coding/mcpext/tools.go`, `mcp/client.go`, `coding/extension/tool.go`, `coding/extension_bridge.go`.
+
+Locked by: `TestAHostToolKeepsItsCallIDOutputAndDetails`, `TestHostToolsAreThereWhenTheSessionStarts` (mcpext).
+
+Upstream: not offered.

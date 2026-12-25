@@ -127,6 +127,9 @@ type Options struct {
 	// become available when they connect. Nil waits 10000 ms; 0 does not wait for a server that is not yet ready
 	// (index.ts:90, 294 `options.startupWaitMs ?? DEFAULT_STARTUP_WAIT_MS`).
 	StartupWaitMs *int
+	// Host marks the configured servers as the host's own (dyna patch P28): see McpToolOptions.Host. The session
+	// starts once they connected or failed, so its tools are there from the first request.
+	Host bool
 	// RefuseConfigFiles, when set, is the refusal message of a host that does not accept `mcp.json`.
 	RefuseConfigFiles string
 	// AgentDir and ConfigDirName locate the configuration and the credentials.
@@ -572,6 +575,10 @@ func (e *Extension) registerTools(connection *Connection) {
 		}
 	}
 	assignName := func(tool, owner string) string {
+		if e.options.Host {
+			current.add(tool)
+			return tool
+		}
 		toolName := CreateMcpToolName(name, tool, func(candidate string) bool {
 			existing, taken := e.toolOwners[candidate]
 			return (taken && existing != owner) || current.has(candidate) ||
@@ -584,6 +591,7 @@ func (e *Extension) registerTools(connection *Connection) {
 	var register []extension.ToolDefinition
 	for _, tool := range connection.Tools() {
 		definition := CreateMcpToolDefinition(McpToolOptions{
+			Host:      e.options.Host,
 			Server:    name,
 			Tool:      tool,
 			Name:      assignName(tool.Name, name+"\x00"+tool.Name),
@@ -1581,6 +1589,9 @@ func (e *Extension) SessionStart(ctx EventContext) {
 			e.reportStartupProblems(ctx)
 		}
 	})
+	if e.options.Host {
+		<-pending
+	}
 }
 
 // reportStartupProblems runs reportProblems at the end of the startup chain. Upstream's `.catch` on that chain also

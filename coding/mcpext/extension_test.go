@@ -652,6 +652,7 @@ type slowConfig struct {
 	name         string
 	instructions string
 	startupWait  *int
+	host         bool
 }
 
 func setupSlow(t *testing.T, config slowConfig, initializeDelay time.Duration) *slowHarness {
@@ -676,6 +677,7 @@ func setupSlow(t *testing.T, config slowConfig, initializeDelay time.Duration) *
 			return client, nil
 		},
 		StartupWaitMs: config.startupWait,
+		Host:          config.host,
 		Credentials:   mcpext.NewMcpOAuthCredentialStoreWithBackend(&mcpext.InMemoryAuthStorageBackend{}, ""),
 		LogPath:       t.TempDir() + "/mcp.log",
 	})

@@ -1085,7 +1085,7 @@ func (s *Session) AppendCompaction(summary, firstKeptEntryID string, tokensBefor
 // message's, which the conversation after it starts from. Nil keeps the current ones. A non-nil tools, even an empty one, is
 // the tool declarations of the head in place of the transcript's; nil keeps the transcript's.
 //
-// dyna patch P7, P11 (PATCHES.md): a session with context updates folds its current sections and its executable tools into each compaction's head.
+// dyna patch P11 (PATCHES.md): a session with context updates folds its current sections and its executable tools into each compaction's head.
 func (s *Session) AppendCompactionWithSections(summary, firstKeptEntryID string, tokensBefore int, details any, fromHook bool, usage *ai.Usage, sections ai.OrderedSections, tools []ai.ToolSchema) (string, error) {
 	return s.appendCompaction(summary, firstKeptEntryID, tokensBefore, details, fromHook, false, usage, sections, tools)
 }

@@ -252,7 +252,7 @@ func (s *Session) boundaryProjection(drafts []extension.SessionBoundaryDraft) (i
 }
 
 // applyBoundaryDrafts appends the drafts to manager. A compaction draft's head holds head, nil keeping the current system
-// message's sections and tools (Session.compactionHead, dyna patch P7, P11).
+// message's sections and tools (Session.compactionHead, dyna patch P11).
 func applyBoundaryDrafts(manager *icodingagent.Session, drafts []extension.SessionBoundaryDraft, head ai.OrderedSections, tools []ai.ToolSchema) ([]icodingagent.SessionEntry, error) {
 	appended := make([]icodingagent.SessionEntry, 0, len(drafts))
 	for _, draft := range drafts {

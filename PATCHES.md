@@ -123,7 +123,7 @@ tool whose whole local name (the last `__` segment) is in the query gets a bonus
 IDF. A query that is exactly a tool's name (normalized, or a suffix after `__`) ranks that tool first. Among the
 rest, a tool that matches more query terms ranks above one that matches fewer, then the score decides.
 
-Status: upstream `MichaelKinsy/PiG` `main` (`40b509fbdf`) now carries Pi's equivalent BM25 name/namespace/exact/coverage ranker; the fork uses upstream's `toolsearch.go` directly (keeping only P7's `DeferredToolsDescription`).
+Status: upstream `MichaelKinsy/PiG` `main` (`40b509fbdf`) now carries Pi's equivalent BM25 name/namespace/exact/coverage ranker; the fork uses upstream's `toolsearch.go` directly.
 
 Why: the upstream fixes (earendil-works/pi #11625 name ranking and #11632 query coverage ranking) came after PiG's
 pin, and Dyna's Node fork carries them. Without them a model that searches for a tool by its name gets tools that
@@ -139,33 +139,9 @@ Locked by: `TestBm25RankerRanksAToolFirstWhenTheQueryIsItsName`,
 
 Upstream: not offered (owner's decision pending).
 
-## P7 Deferred tools in the head
+## P7 Deferred tools in the head (dropped)
 
-What: with `SessionOptions.ContextUpdates` (P5), a head (the first system message, and each compaction's) holds a
-`deferred_tools` section that names, by name only, every registered tool with `deferred` or `codemode` exposure that
-is not active, grouped by the prefix its namespace gives it: a namespace's line names its tools that take no action,
-and a tool whose schema has an `action` string enum gets its own `- name: actions` line. A namespace lists at most 80
-tools and a tool 80 actions; the rest are counted as `+N more; tool_search finds them`. The first line says how they
-are reached: `tool_search`, a codemode script, or both, as active; with neither, or nothing to list, there is no
-section. Between heads every request carries the section the head delivered, so a `tool_search` load changes no
-section and adds only its `toolsAdded` system message: the system prompt and the request's tools stay byte-identical.
-A compaction's head also holds the sections as they are then, not the conversation's first ones
-(`Session.compactionHead`, `AppendCompactionWithSections`), so the conversation after it needs no update.
-`deferred_tools` is a reserved host section name. `mcpext.Options.DeferredToolsSection` drops the MCP extension's
-`mcp_servers` section and makes the first prompt wait for every enabled server, so the head names their tools;
-`toolsearch.Options.DeferredToolsSection` gives `tool_search` a description that points at the section. Without them
-nothing changes.
-
-Why: a model that does not know what a search can reach searches blind, and listing servers alone names no tools.
-Dyna's Pi fork had this as P15 (`renderDeferredToolsSection`, `_headSections`), built only with a head so the cached
-prefix holds. Names sort byte-wise here, not with JavaScript's `localeCompare`.
-
-Locked by: `TestTheFirstHeadNamesTheDeferredTools`, `TestALoadChangesNoSection`,
-`TestACompactionHeadHoldsTheCurrentSections`, `TestTheDeferredToolsSectionCountsWhatItLeavesOut`,
-`TestTheDeferredToolsSectionIsReserved`, `TestTheDeferredToolsSectionSortsByName` (coding), `TestAgentSessionMCPWithDeferredToolsSectionWaitsForEveryServerAndListsNone`
-(mcpext), `TestToolSearchDescriptionNamesTheDeferredToolsSection` (toolsearch).
-
-Upstream: not offered (owner's decision pending).
+Dyna declares every tool from the start, so its sessions never had a deferred tool to name. What a compaction's head holds is P11's.
 
 ## P8 Active effort at the top level
 
@@ -204,37 +180,23 @@ Locked by: `TestDefaultResourceLoaderInlineExtensionsFirst` (coding): the order 
 
 Upstream: not offered (owner's decision pending).
 
-## P11 A compaction head declares the executable tools; tool_search has a default limit
+## P11 A compaction head holds the current sections and declares the executable tools
 
-What: two parts.
-(1) With `SessionOptions.ContextUpdates`, a compaction's head (`Session.appendCompaction` and the compaction draft of a session boundary, both through `Session.compactionHead`) declares the session's executable tools: its `toolsAdded` holds the schemas of `agent.state.tools`, not the tools the transcript declares. `AppendCompactionWithSections` takes the tools as a last argument; nil keeps the transcript's. Without `ContextUpdates` nothing changes.
-(2) `toolsearch.Options.DefaultLimit` is the number of tools a `tool_search` call without a `limit` loads, and the number the model-visible schema states (`Defaults to N.`). Zero keeps `toolsearch.DefaultLimit` (8), so PiG's behaviour is unchanged without it. An explicit `limit` argument wins. `searchTools()` in codemode scripts only ranks, loads nothing, and keeps `toolsearch.DefaultLimit`.
+What: with `SessionOptions.ContextUpdates`, a compaction's head (`Session.appendCompaction` and the compaction draft of a session boundary, both through `Session.compactionHead`) holds the sections as they are then, not the conversation's first ones, and declares the session's executable tools: its `toolsAdded` holds the schemas of `agent.state.tools`, not the tools the transcript declares. `AppendCompactionWithSections` takes both; nil keeps the transcript's. Without `ContextUpdates` nothing changes.
 
-Why: (1) a host's compaction hook (`session_before_compact` calling `ctx.SetActiveTools`) can unload a tool. The head named the transcript's tools, so the unloaded tool was declared again and then removed by a `toolsRemoved` note, and the saving arrived one compaction late. (2) Dyna wants a search to load 3 tools, and the schema text must not tell the model 8.
+Why: the conversation after a compaction then needs no update for sections that changed before it. A host's compaction hook (`session_before_compact` calling `ctx.SetActiveTools`) can also unload a tool. The head named the transcript's tools, so the unloaded tool was declared again and then removed by a `toolsRemoved` note, and the saving arrived one compaction late.
 
-Files: `coding/session_context_updates.go`, `coding/session_boundaries.go`, `internal/codingagent/session.go`, `internal/codingagent/session_manager_projection.go`, `coding/extension/builtin/toolsearch/tool.go`.
+Files: `coding/session_context_updates.go`, `coding/session_boundaries.go`, `internal/codingagent/session.go`, `internal/codingagent/session_manager_projection.go`.
 
-Drop it: if upstream declares the executable tools in a compaction head, remove the `tools` argument and the `compactionHead` tools; if it makes the default limit configurable, use its option and delete `Options.DefaultLimit`.
+Drop it: if upstream's compaction head holds the current sections and declares the executable tools, remove `compactionHead` and the extra arguments.
 
-Locked by: `TestACompactionHeadDeclaresTheToolsAHookLeftActive`, `TestACompactionHeadWithoutAHookDeclaresEveryTool`, `TestABoundaryCompactionHeadDeclaresTheExecutableTools` (coding), `TestToolSearchDefaultLimitStaysEightWithoutTheOption`, `TestToolSearchDefaultLimitOptionSetsTheLimitAndTheSchemaText`, `TestToolSearchExplicitLimitWinsOverTheDefaultLimitOption` (toolsearch), `TestSearchToolsKeepsTheDefaultLimitOfEight` (codemode).
+Locked by: `TestACompactionHeadHoldsTheCurrentSections`, `TestACompactionHeadDeclaresTheToolsAHookLeftActive`, `TestACompactionHeadWithoutAHookDeclaresEveryTool`, `TestABoundaryCompactionHeadDeclaresTheExecutableTools` (coding).
 
 Upstream: not offered (owner's decision, 2026-11-04).
 
-## P12 A call to a deferred tool by its exact name loads the tool and runs the call
+## P12 A call to a deferred tool by its exact name loads the tool and runs the call (dropped)
 
-What: `agent.AgentOptions.ResolveUnloadedTool` (also `Agent.SetResolveUnloadedTool`, `AgentLoopConfig.ResolveUnloadedTool`, `ToolCallHooks.ResolveUnloadedTool`) is asked by `prepareToolCall`, the one place a call's tool name is resolved, when the name is not among the run's tools. A tool it returns runs the call, through the tool's own argument validation and the hooks as any call; nil keeps `Tool <name> not found`. `coding.Session` sets it to `loadDeferredTool` (`coding/session_tools.go`): with `SessionOptions.ContextUpdates`, a name that is exactly an admitted tool of exposure deferred or codemode and not active, while `tool_search` or `codemode` is active (the conditions under which the `deferred_tools` section lists it), is activated as `SetActiveToolsByName` does for a `tool_search` load, and its tool is returned. Matching is by the registry's typed entry for the exact name: another case, a prefix or a suffix finds none. A tool a call of the same batch already activated is returned as well. Without `ContextUpdates` nothing changes.
-
-Why: after a compaction the model remembers tools the host unloaded, and the head names them in `deferred_tools`; its direct calls failed with "not found" and the transcript filled with failed calls.
-
-Interaction with unloading: the tool joins the active tools after the ones already there, with no eviction, as a `tool_search` load does. PiG has no load limit or eviction; P11's limit of 3 is the number of matches one `tool_search` call loads, and unloading is a host's `session_before_compact` hook calling `SetActiveToolsByName`. A tool loaded by a call is unloaded by that hook like any other.
-
-Files: `agent/tool_execution.go`, `agent/agent.go`, `agent/agent_loop.go`, `agent/run_tool_call.go`, `agent/standalone_loop.go`, `coding/session_tools.go`, `coding/session.go`.
-
-Drop it: if upstream resolves calls to deferred tools, use its mechanism and delete the resolver.
-
-Locked by: `TestADirectCallToADeferredToolLoadsItAndRunsTheCall`, `TestADirectCallToACodemodeListedToolLoadsIt`, `TestADirectCallAfterACompactionUnloadedTheToolRunsAndKeepsItLoaded`, `TestADirectCallToAnUnknownToolStaysNotFound`, `TestOnlyTheExactNameOfADeferredToolLoads`, `TestAnAutoLoadAddsOneToolAndEvictsNothing`, `TestAnAutoLoadedToolValidatesItsArguments`, `TestADirectCallWithoutContextUpdatesStaysNotFound` (coding).
-
-Upstream: not offered (owner's decision, 2026-11-04).
+Dropped with P7: Dyna has no deferred tools.
 
 ## P13 Dyna native OpenAI Responses watchdog and detailed summary
 
@@ -296,13 +258,9 @@ Locked by: `TestReadConfiguredOutputCaps` and `TestConfiguredOutputBudget`.
 
 Upstream: not offered (owner decision, 2026-11-04).
 
-## P21 Tool searches in the same model response run in order
+## P21 Tool searches in the same model response run in order (dropped)
 
-What: `tool_search` uses the agent's sequential execution mode. Each search sees the active tools left by the previous call in the batch before adding its own matches; two searches no longer overwrite each other's changes.
-
-Locked by: `TestToolSearchBatchKeepsBothMatchesActive`.
-
-Upstream: not offered.
+Dropped with P7: Dyna's sessions have no `tool_search`.
 
 ## P22 A read-only summary of the whole branch
 
@@ -354,7 +312,7 @@ Upstream: not offered.
 
 ## P26 Prompt rendering outside the module
 
-What: `coding.ApplyHostPromptSections(base, host)` gives the sections a Session's prompt holds when `SetHostPromptSections` adds host after the built sections base: each host section is wrapped in a tag of its name (`<name>`, a newline, its text, a newline, `</name>`), takes the place of a base section of its name, and is left out when it has no text. Base's sections are kept as they are, so the preamble stays raw. A host section named preamble or `deferred_tools` (P7's reserved name), or whose name is not a section name, is refused, as `SetHostPromptSections`, which calls it, refuses it. `ai.GetCurrentSystemPrompt` renders the result as a provider renders a head that holds it. `coding.ContextUpdateText(held, desired)` is the content of P5's context update, and false when nothing changed. `coding.PromptSectionTexts(sections)` is what a model holds once it has read sections in a head or an update, the next update's `held` and what an update records. The Session's own P5 path calls all three, so its prompt and its updates are unchanged.
+What: `coding.ApplyHostPromptSections(base, host)` gives the sections a Session's prompt holds when `SetHostPromptSections` adds host after the built sections base: each host section is wrapped in a tag of its name (`<name>`, a newline, its text, a newline, `</name>`), takes the place of a base section of its name, and is left out when it has no text. Base's sections are kept as they are, so the preamble stays raw. A host section named preamble, or whose name is not a section name, is refused, as `SetHostPromptSections`, which calls it, refuses it. `ai.GetCurrentSystemPrompt` renders the result as a provider renders a head that holds it. `coding.ContextUpdateText(held, desired)` is the content of P5's context update, and false when nothing changed. `coding.PromptSectionTexts(sections)` is what a model holds once it has read sections in a head or an update, the next update's `held` and what an update records. The Session's own P5 path calls all three, so its prompt and its updates are unchanged.
 
 Why: Dyna's Antigravity adapter sends the model the prompt and the updates its PiG sessions send. It repeated the update's wording in its own code, with another diff, and could not build PiG's tagged sections.
 

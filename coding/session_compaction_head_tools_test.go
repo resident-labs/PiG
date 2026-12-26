@@ -143,3 +143,31 @@ func TestABoundaryCompactionHeadDeclaresTheExecutableTools(t *testing.T) {
 		t.Fatalf("the boundary head adds %v, want [alpha gamma]", names)
 	}
 }
+
+// A compaction's head holds the sections as they are then, so the conversation after it needs no update.
+func TestACompactionHeadHoldsTheCurrentSections(t *testing.T) {
+	done := fauxReply("done", ai.StopReasonStop, 0)
+	h := newRecoveryHarness(t, harnessOptions{contextUpdates: true, tools: []agent.AgentTool{runPromptTool(t, "alpha", nil)}}, done, done, done, fauxReply("the summary", ai.StopReasonStop, 0), done)
+	hostSections(t, h, "goal", "g1")
+	if err := h.session.Prompt(t.Context(), "one "+strings.Repeat("word ", 12_000)); err != nil {
+		t.Fatal(err)
+	}
+	hostSections(t, h, "goal", "g2")
+	for _, text := range []string{"two ", "three "} {
+		if err := h.session.Prompt(t.Context(), text+strings.Repeat("word ", 12_000)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := h.session.Compact(t.Context(), ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.session.Prompt(t.Context(), "four"); err != nil {
+		t.Fatal(err)
+	}
+	if got := head(t, h, 4)["goal"]; got != "<goal>\ng2\n</goal>" {
+		t.Fatalf("the compaction head: %q", got)
+	}
+	if got := contextUpdates(t, h, 4); len(got) > 0 {
+		t.Fatalf("after the compaction the model read %q", got)
+	}
+}

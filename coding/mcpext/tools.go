@@ -451,9 +451,14 @@ func toToolAnnotations(tool mcp.Tool) *extension.ToolAnnotations {
 
 // McpToolOptions configure [CreateMcpToolDefinition].
 type McpToolOptions struct {
-	Server    string
-	Tool      mcp.Tool
-	Name      string
+	Server string
+	Tool   mcp.Tool
+	Name   string
+	// Host is a tool of the host's own server (dyna patch P28), used as one the host registered: no namespace or output
+	// limit, arguments passed on unchecked, the call's ID sent as `_meta.callId` and the details taken from the result's
+	// `_meta.details`. Calls of a tool with `_meta.ordered` run one after another, in call order; others at once.
+	// `_meta.constrainedSampling` is the tool's ConstrainedSampling.
+	Host      bool
 	Exposure  extension.McpExposure
 	Namespace extension.ToolNamespace
 	Timeout   int // milliseconds
@@ -489,30 +494,44 @@ func CreateMcpToolDefinition(options McpToolOptions) extension.ToolDefinition {
 			renderCall, renderResult = renderers.RenderCall, renderers.RenderResult
 		}
 	}
-	return extension.ToolDefinition{
-		RenderCall:   renderCall,
-		RenderResult: renderResult,
-		Name:         options.Name,
-		Label:        server + "/" + tool.Name,
-		Description:  description,
-		Parameters:   toParameters(tool.InputSchema),
-		OutputSchema: CreateMcpResultSchema(tool.OutputSchema),
-		Exposure:     ToToolExposure(options.Exposure),
-		Namespace:    &namespace,
-		Annotations:  toToolAnnotations(tool),
+	var toolMeta struct {
+		Ordered             bool
+		ConstrainedSampling json.RawMessage
+	}
+	if options.Host {
+		_ = json.Unmarshal(tool.Meta, &toolMeta)
+	}
+	definition := extension.ToolDefinition{
+		SkipValidation:      options.Host,
+		ConstrainedSampling: toolMeta.ConstrainedSampling,
+		RenderCall:          renderCall,
+		RenderResult:        renderResult,
+		Name:                options.Name,
+		Label:               server + "/" + tool.Name,
+		Description:         description,
+		Parameters:          toParameters(tool.InputSchema),
+		OutputSchema:        CreateMcpResultSchema(tool.OutputSchema),
+		Exposure:            ToToolExposure(options.Exposure),
+		Namespace:           &namespace,
+		Annotations:         toToolAnnotations(tool),
 		ReserveCallOrder: func(json.RawMessage) *extension.CallOrder {
-			if options.Lane == nil {
+			if options.Lane == nil || options.Host && !toolMeta.Ordered {
 				return nil
 			}
 			place := options.Lane.Reserve()
 			return &extension.CallOrder{Wait: place.Wait, Release: place.Release}
 		},
-		Execute: func(ctx context.Context, _ string, params json.RawMessage, onUpdate extension.AgentToolUpdateCallback) (extension.AgentToolResult, error) {
+		Execute: func(ctx context.Context, id string, params json.RawMessage, onUpdate extension.AgentToolUpdateCallback) (extension.AgentToolResult, error) {
 			requestOptions := mcp.RequestOptions{TimeoutMs: options.Timeout}
 			if order, ok := extension.CallOrderFromContext(ctx); ok {
 				order.Wait()
 				defer order.Release()
-				requestOptions.OnIssued = order.Release
+				if !options.Host {
+					requestOptions.OnIssued = order.Release
+				}
+			}
+			if options.Host {
+				requestOptions.Meta = map[string]any{"callId": id}
 			}
 			caller, err := options.GetClient(ctx)
 			if err != nil {
@@ -540,6 +559,9 @@ func CreateMcpToolDefinition(options McpToolOptions) extension.ToolDefinition {
 			if err != nil {
 				return extension.AgentToolResult{}, err
 			}
+			if options.Host {
+				return hostResult(result), nil
+			}
 			readable := false
 			if options.ReadableResources != nil {
 				readable = options.ReadableResources()
@@ -547,6 +569,21 @@ func CreateMcpToolDefinition(options McpToolOptions) extension.ToolDefinition {
 			return ConvertMcpResult(server, tool.Name, result, ConvertMcpResultOptions{ReadableResources: readable})
 		},
 	}
+	if options.Host {
+		definition.Namespace = nil
+	}
+	return definition
+}
+
+// hostResult is the result of a tool of the host's own server, uncut and with the server's details (dyna patch P28).
+func hostResult(result *mcp.CallToolResult) agent.AgentToolResult {
+	var meta struct{ Details json.RawMessage }
+	_ = json.Unmarshal(result.Meta, &meta)
+	out := agent.AgentToolResult{Content: mcpToLLM(mcp.ToLLMContent(*result)), StructuredContent: result.StructuredContent, IsError: result.IsError != nil && *result.IsError}
+	if meta.Details != nil {
+		out.Details = meta.Details
+	}
+	return out
 }
 
 // formatJSNumber is String(number) for the values progress notifications carry.

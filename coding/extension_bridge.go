@@ -110,7 +110,7 @@ func (b *bridgeTool) OutputSchema() json.RawMessage { return b.def.OutputSchema 
 
 // ArgumentSchema is the JSON Schema the agent loop validates a call's arguments against: the tool's parameters.
 func (b *bridgeTool) ArgumentSchema() json.RawMessage {
-	if len(b.def.Parameters) > 0 {
+	if len(b.def.Parameters) > 0 && !b.def.SkipValidation {
 		return b.def.Parameters
 	}
 	return json.RawMessage(`{}`)

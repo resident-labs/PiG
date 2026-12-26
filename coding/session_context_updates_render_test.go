@@ -107,11 +107,10 @@ func TestAHostRendersTheHeadAndTheUpdatesASessionSends(t *testing.T) {
 	}
 }
 
-// A host section cannot take the name of the raw preamble or of the section only a Session's head holds (dyna patch P7),
-// whether a Session or the host renders it.
-func TestAHostSectionCannotBeThePreambleOrTheDeferredTools(t *testing.T) {
+// A host section cannot take the name of the raw preamble, whether a Session or the host renders it.
+func TestAHostSectionCannotBeThePreamble(t *testing.T) {
 	h := newRecoveryHarness(t, harnessOptions{contextUpdates: true})
-	for _, name := range []string{"preamble", deferredToolsSection} {
+	for _, name := range []string{"preamble"} {
 		sections := ai.OrderedSections{{Name: "goal", Value: new("g")}, {Name: name, Value: new("x")}}
 		if _, err := ApplyHostPromptSections(nil, sections); err == nil {
 			t.Fatalf("ApplyHostPromptSections accepted %s", name)

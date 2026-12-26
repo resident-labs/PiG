@@ -195,6 +195,8 @@ type ToolDefinition struct {
 	// synchronous prefix in call order, which Go goroutines do not give; this restores it for tools whose request order is
 	// observable, such as MCP tool calls to one server.
 	ReserveCallOrder func(params json.RawMessage) *CallOrder `json:"-"`
+	// SkipValidation passes the call's arguments on as the model wrote them, for a tool that checks them itself (dyna patch P28).
+	SkipValidation bool `json:"-"`
 	// MayTakeFileMutationQueue is set for a tool whose code runs in an extension that can register in the host's file mutation queue (withFileMutationQueue),
 	// so the dispatcher holds the edit and write calls that follow it in a parallel batch behind the end of its synchronous prefix (agent.MayTakeFileMutationQueue).
 	MayTakeFileMutationQueue bool `json:"-"`

@@ -70,6 +70,8 @@ type RequestOptions struct {
 	// OnIssued runs once the client gave the request its id, in id order, so a caller that orders its requests can hand
 	// the next one on. It does not run when the request fails before it has an id.
 	OnIssued func()
+	// Meta is the request's `_meta` of a tools/call (dyna patch P28).
+	Meta map[string]any
 }
 
 type pendingResult struct {
@@ -691,6 +693,11 @@ func (c *Client) CallTool(ctx context.Context, name string, args any, options Re
 	}
 	if args != nil {
 		if err := params.SetValue("arguments", args); err != nil {
+			return nil, err
+		}
+	}
+	if options.Meta != nil {
+		if err := params.SetValue("_meta", options.Meta); err != nil {
 			return nil, err
 		}
 	}

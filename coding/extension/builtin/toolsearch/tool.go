@@ -16,9 +16,7 @@ import (
 )
 
 // inputSchema is upstream's toolSearchSchema in TypeBox's key order (type, required, properties; type before description): the order reaches the model's tool declaration and the validation messages.
-func inputSchema(defaultLimit int) json.RawMessage {
-	return json.RawMessage(fmt.Sprintf(`{"type":"object","required":["query"],"properties":{"query":{"type":"string","description":"Search query for deferred tools."},"limit":{"type":"number","description":"Maximum number of tools to return. Defaults to %d."}}}`, defaultLimit))
-}
+var inputSchema = json.RawMessage(`{"type":"object","required":["query"],"properties":{"query":{"type":"string","description":"Search query for deferred tools."},"limit":{"type":"number","description":"Maximum number of tools to return. Defaults to 8."}}}`)
 
 // Details are the details of a tool_search result.
 type Details struct {
@@ -34,7 +32,7 @@ func isSearchable(exposure extension.ToolExposure) bool {
 type resultTool struct{ name, description string }
 
 // searchAndLoad ranks the searchable tools that are not active yet and activates the matches, so the next model call
-// declares them. The agent executes searches sequentially within a batch so each sees the previous activation.
+// declares them. Activation is recorded in the transcript like any tool change.
 func searchAndLoad(tc *extension.Context, query string, limit int) []resultTool {
 	active := tc.GetActiveTools()
 	var candidates []extension.ToolInfo
@@ -72,18 +70,12 @@ func searchAndLoad(tc *extension.Context, query string, limit int) []resultTool 
 //
 // Ports packages/coding-agent/src/extensions/tool-search/tool.ts (createToolSearchToolDefinition).
 func Definition() extension.ToolDefinition {
-	return definition(DefaultLimit)
-}
-
-// definition is Definition with defaultLimit as the number of matches a call without a limit loads, and as the default its schema states (dyna patch P11, PATCHES.md).
-func definition(defaultLimit int) extension.ToolDefinition {
 	return extension.ToolDefinition{
 		Name:          ToolName,
 		Label:         ToolName,
 		Description:   ToolSearchDescription,
 		PromptSnippet: "Search for tools that are not loaded yet and load the matches",
-		Parameters:    inputSchema(defaultLimit),
-		ExecutionMode: string(agent.ToolModeSequential),
+		Parameters:    inputSchema,
 		// Searching is not something scripts need; it changes what the model sees.
 		Exposure: extension.ToolExposureModelOnly,
 		// A query can match any tool that is not declared yet.
@@ -100,7 +92,7 @@ func definition(defaultLimit int) extension.ToolDefinition {
 			if jsstring.Trim(input.Query) == "" {
 				return extension.AgentToolResult{}, errors.New("query must not be empty")
 			}
-			limit := float64(defaultLimit)
+			limit := float64(DefaultLimit)
 			if input.Limit != nil {
 				limit = *input.Limit
 			}
@@ -138,33 +130,11 @@ func definition(defaultLimit int) extension.ToolDefinition {
 //
 // Ports packages/coding-agent/src/extensions/tool-search/index.ts (createToolSearchExtension).
 func CreateToolSearchExtension() extension.ExtensionFactory {
-	return CreateToolSearchExtensionWith(Options{})
-}
-
-// Options are the settings of the tool_search extension.
-type Options struct {
-	// DeferredToolsSection is set when the session's head names the tools search reaches (coding.SessionOptions.ContextUpdates),
-	// so the description points at that section (dyna patch P7, PATCHES.md).
-	DeferredToolsSection bool
-	// DefaultLimit is the number of tools a call without a limit loads, and the default the schema tells the model. Zero keeps DefaultLimit.
-	// `searchTools()` in codemode scripts keeps DefaultLimit: it only ranks, it loads nothing (dyna patch P11, PATCHES.md).
-	DefaultLimit int
-}
-
-// CreateToolSearchExtensionWith is CreateToolSearchExtension with options.
-func CreateToolSearchExtensionWith(options Options) extension.ExtensionFactory {
 	return func(pi extension.API) error {
-		defaultLimit := DefaultLimit
-		if options.DefaultLimit != 0 {
-			defaultLimit = options.DefaultLimit
-		}
-		tool := definition(defaultLimit)
-		if options.DeferredToolsSection {
-			tool.Description = DeferredToolsDescription
-		}
+		definition := Definition()
 		inactive := false
-		tool.DefaultActive = &inactive
-		pi.RegisterTool(tool)
+		definition.DefaultActive = &inactive
+		pi.RegisterTool(definition)
 		return nil
 	}
 }

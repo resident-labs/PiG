@@ -76,6 +76,13 @@ func (q *PendingMessageQueue) Drain() []AgentMessage {
 	return drained
 }
 
+// enqueueAll appends messages in one step, so no Drain in "all" mode sees only some of them (dyna patch P29, PATCHES.md).
+func (q *PendingMessageQueue) enqueueAll(messages []AgentMessage) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.messages = append(q.messages, messages...)
+}
+
 // Clear removes and returns all queued messages regardless of mode.
 func (q *PendingMessageQueue) Clear() []AgentMessage {
 	q.mu.Lock()

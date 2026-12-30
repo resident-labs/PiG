@@ -1637,6 +1637,11 @@ func (a *Agent) IsStreaming() bool {
 // allowing the user to redirect the agent mid-turn.
 func (a *Agent) Steer(msg AgentMessage) { a.steeringQueue.Enqueue(msg) }
 
+// SteerAll enqueues steering messages in one step: with SteeringMode "all" the next model request takes all of them or none.
+//
+// dyna patch P29 (PATCHES.md).
+func (a *Agent) SteerAll(messages []AgentMessage) { a.steeringQueue.enqueueAll(messages) }
+
 // FollowUp enqueues a follow-up message. Follow-up messages are delivered
 // only after the agent has no more tool calls AND no steering messages,
 // starting a fresh outer-loop iteration.

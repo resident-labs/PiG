@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/MichaelKinsy/PiG/agent"
 	"github.com/MichaelKinsy/PiG/ai"
@@ -65,17 +66,74 @@ func (s *Session) Steer(ctx context.Context, text string, images []ai.ImageConte
 	return s.queueUserInput(ctx, text, images, extension.DeliverAsSteer, options)
 }
 
+// SteerInput is one input of SteerAll.
+//
+// dyna patch P29 (PATCHES.md).
+type SteerInput struct {
+	Text    string
+	Options *QueueInputOptions
+}
+
+// SteerAll processes each input as Steer does and then queues them in one step. With SteeringMode "all" one model request takes
+// them all, each as its own user message. If one is refused, none is queued.
+//
+// dyna patch P29 (PATCHES.md).
+func (s *Session) SteerAll(ctx context.Context, inputs []SteerInput) error {
+	var texts []string
+	var messages []agent.AgentMessage
+	for _, input := range inputs {
+		text, images, members, handled, err := s.processQueuedInput(ctx, input.Text, nil, extension.DeliverAsSteer, input.Options)
+		if err != nil {
+			return err
+		}
+		if handled {
+			continue
+		}
+		message, err := agent.NewUserMessage(BuildUserContent(text, images), time.Now().UnixMilli(), members)
+		if err != nil {
+			return err
+		}
+		texts = append(texts, text)
+		messages = append(messages, message)
+	}
+	if len(messages) == 0 {
+		return nil
+	}
+	s.queueMu.Lock()
+	s.queuedSteering = append(s.queuedSteering, texts...)
+	s.queueMu.Unlock()
+	s.emitQueueUpdate()
+	s.agent.SteerAll(messages)
+	return nil
+}
+
 // FollowUp awaits input handlers and skill/template expansion, rejects extension commands, and queues the result after the current turn's tools and steering finish.
 func (s *Session) FollowUp(ctx context.Context, text string, images []ai.ImageContent, options *QueueInputOptions) (QueuedInputDisposition, error) {
 	return s.queueUserInput(ctx, text, images, extension.DeliverAsFollowUp, options)
 }
 
 func (s *Session) queueUserInput(ctx context.Context, text string, images []ai.ImageContent, behavior extension.DeliverAs, options *QueueInputOptions) (QueuedInputDisposition, error) {
+	text, images, members, handled, err := s.processQueuedInput(ctx, text, images, behavior, options)
+	if err != nil {
+		return "", err
+	}
+	// upstream: agent-session.ts:2104 (`if (!processedInput) return "handled"`), 2114 (`return "queued"`).
+	if handled {
+		return DispositionHandled, nil
+	}
+	if err := s.queueInput(text, images, members, behavior); err != nil {
+		return "", err
+	}
+	return DispositionQueued, nil
+}
+
+// processQueuedInput runs an input's checks, handlers and expansion before it is queued.
+func (s *Session) processQueuedInput(ctx context.Context, text string, images []ai.ImageContent, behavior extension.DeliverAs, options *QueueInputOptions) (string, []ai.ImageContent, map[string]json.RawMessage, bool, error) {
 	if strings.HasPrefix(text, "/") {
 		name, _, _ := strings.Cut(text[1:], " ")
 		if runner := s.currentRunner(); runner != nil {
 			if _, exists := runner.Command(name); exists {
-				return "", fmt.Errorf("Extension command %q cannot be queued. Use prompt() or execute the command when not streaming.", "/"+name)
+				return "", nil, nil, false, fmt.Errorf("Extension command %q cannot be queued. Use prompt() or execute the command when not streaming.", "/"+name)
 			}
 		}
 	}
@@ -88,21 +146,13 @@ func (s *Session) queueUserInput(ctx context.Context, text string, images []ai.I
 		}
 	}
 	if err := agent.ValidateUserMembers(members); err != nil {
-		return "", err
+		return "", nil, nil, false, err
 	}
 	text, images, handled, err := s.RunInputHandlers(ctx, text, images, source, string(behavior))
-	if err != nil {
-		return "", err
+	if err != nil || handled {
+		return "", nil, nil, handled, err
 	}
-	// upstream: agent-session.ts:2104 (`if (!processedInput) return "handled"`), 2114 (`return "queued"`).
-	if handled {
-		return DispositionHandled, nil
-	}
-	text = s.expandPromptText(text)
-	if err := s.queueInput(text, images, members, behavior); err != nil {
-		return "", err
-	}
-	return DispositionQueued, nil
+	return s.expandPromptText(text), images, members, false, nil
 }
 
 // GetSystemPromptOptions returns the live base prompt inputs used by command contexts. Mutations apply to this options object, not the Agent's active tool registry. Rebuilding the tool prompt replaces the object; previously borrowed options remain unchanged.

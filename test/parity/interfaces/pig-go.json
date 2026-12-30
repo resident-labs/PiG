@@ -1051,6 +1051,17 @@
       "shapeHash": "sha256:80a274a1f97b4a52b966472fa8def45a494301651a21a983c2cb2450ec8944d4"
     },
     {
+      "id": "go:github.com/MichaelKinsy/PiG/agent#Agent.SteerAll",
+      "package": "github.com/MichaelKinsy/PiG/agent",
+      "name": "Agent.SteerAll",
+      "kind": "function",
+      "exported": true,
+      "shape": {
+        "type": "func(messages []AgentMessage)"
+      },
+      "shapeHash": "sha256:856ee3f6a0d94fe958d1fa824336048e146ca4014ee0e3982c1f0979cc1b3d6b"
+    },
+    {
       "id": "go:github.com/MichaelKinsy/PiG/agent#Agent.SteeringMode",
       "package": "github.com/MichaelKinsy/PiG/agent",
       "name": "Agent.SteeringMode",
@@ -3106,6 +3117,17 @@
         "type": "func(mode QueueMode)"
       },
       "shapeHash": "sha256:2388b6a8c52a8c6622d1b6c30c03281be462019156eb50b59452e37ffe69ab7a"
+    },
+    {
+      "id": "go:github.com/MichaelKinsy/PiG/agent#PendingMessageQueue.enqueueAll",
+      "package": "github.com/MichaelKinsy/PiG/agent",
+      "name": "PendingMessageQueue.enqueueAll",
+      "kind": "function",
+      "exported": false,
+      "shape": {
+        "type": "func(messages []AgentMessage)"
+      },
+      "shapeHash": "sha256:856ee3f6a0d94fe958d1fa824336048e146ca4014ee0e3982c1f0979cc1b3d6b"
     },
     {
       "id": "go:github.com/MichaelKinsy/PiG/agent#PendingMessageQueue.peekLocked",
@@ -76533,6 +76555,17 @@
       "shapeHash": "sha256:7366726e134e3eb6a47c490a2e8fff278b991a3c40873d82678cb86f47f4caca"
     },
     {
+      "id": "go:github.com/MichaelKinsy/PiG/coding#Session.SteerAll",
+      "package": "github.com/MichaelKinsy/PiG/coding",
+      "name": "Session.SteerAll",
+      "kind": "function",
+      "exported": true,
+      "shape": {
+        "type": "func(ctx context.Context, inputs []SteerInput) error"
+      },
+      "shapeHash": "sha256:cdd392467339e42d6e11a66720a623b1c4f6e128cf333ce36e3b05c7f28681d4"
+    },
+    {
       "id": "go:github.com/MichaelKinsy/PiG/coding#Session.SteeringMode",
       "package": "github.com/MichaelKinsy/PiG/coding",
       "name": "Session.SteeringMode",
@@ -78634,6 +78667,17 @@
       "shapeHash": "sha256:a9f83a6a6df6f2444be5d4e6933075a22575c38e878b30e4d9ffecd149c8cf83"
     },
     {
+      "id": "go:github.com/MichaelKinsy/PiG/coding#Session.processQueuedInput",
+      "package": "github.com/MichaelKinsy/PiG/coding",
+      "name": "Session.processQueuedInput",
+      "kind": "function",
+      "exported": false,
+      "shape": {
+        "type": "func(ctx context.Context, text string, images []github.com/MichaelKinsy/PiG/ai.ImageContent, behavior github.com/MichaelKinsy/PiG/coding/extension.DeliverAs, options *QueueInputOptions) (string, []github.com/MichaelKinsy/PiG/ai.ImageContent, map[string]github.com/MichaelKinsy/PiG/extensions/sdk/json.RawMessage, bool, error)"
+      },
+      "shapeHash": "sha256:4c9e27004fe298f2968aad3ff68d6d5a5f707434c03f7fc80c70001a7caf81a6"
+    },
+    {
       "id": "go:github.com/MichaelKinsy/PiG/coding#Session.projectBoundaryContext",
       "package": "github.com/MichaelKinsy/PiG/coding",
       "name": "Session.projectBoundaryContext",
@@ -79622,6 +79666,17 @@
         "type": "func() *github.com/MichaelKinsy/PiG/internal/codingagent.SlashContext"
       },
       "shapeHash": "sha256:a92d9752ca7b02a5d0dc958f3cdce8e4f582a0e370e144a2681083abf88193a3"
+    },
+    {
+      "id": "go:github.com/MichaelKinsy/PiG/coding#SteerInput",
+      "package": "github.com/MichaelKinsy/PiG/coding",
+      "name": "SteerInput",
+      "kind": "type",
+      "exported": true,
+      "shape": {
+        "type": "SteerInput"
+      },
+      "shapeHash": "sha256:9c0fe08be91cf42adb410765f91786613f58904de7d2e803ac661a230cb57476"
     },
     {
       "id": "go:github.com/MichaelKinsy/PiG/coding#SwitchSessionOptions",

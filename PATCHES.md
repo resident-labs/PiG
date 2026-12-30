@@ -347,3 +347,15 @@ Files: `coding/mcpext/extension.go`, `coding/mcpext/tools.go`, `mcp/client.go`, 
 Locked by: `TestAHostToolKeepsItsCallIDOutputAndDetails`, `TestHostToolsAreThereWhenTheSessionStarts` (mcpext).
 
 Upstream: not offered.
+
+## P29 Several steers in one step
+
+What: `Session.SteerAll(ctx, inputs)` processes each input as `Steer` does, then queues all of them in one step (`Agent.SteerAll`). With `SteeringMode: "all"` the next model request takes all of them or none, each as its own user message with its own members. If one is refused, none is queued. `Steer` and `FollowUp` are unchanged.
+
+Why: Dyna gathers messages for a busy agent so they interrupt it once. Queued one at a time, a request can read the queue between two of them, and the batch becomes two interruptions.
+
+Files: `agent/queue.go`, `agent/agent.go`, `coding/session_prompt.go`.
+
+Locked by: `TestSteerAllIsNeverSplit` (agent), `TestSteerAllReachesOneRequest`, `TestSteerAllRefusesTheWholeBatch` (coding).
+
+Upstream: not offered.
